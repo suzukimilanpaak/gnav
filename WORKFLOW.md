@@ -16,15 +16,38 @@ workspace:
   root: ~/code/symphony-workspaces
 hooks:
   after_create: |
+    set -e
+    export PATH="$HOME/.rbenv/bin:$HOME/.rbenv/shims:$PATH"
+    eval "$(rbenv init - --no-rehash sh)"
+    unset RBENV_VERSION BUNDLER_VERSION
     git clone --depth 1 --branch master https://github.com/suzukimilanpaak/gnav.git .
+    project_ruby="$(rbenv version-name)"
+    rbenv shell "$project_ruby"
     bundle install
+  before_run: |
+    set -e
+    export PATH="$HOME/.rbenv/bin:$HOME/.rbenv/shims:$PATH"
+    eval "$(rbenv init - --no-rehash sh)"
+    unset RBENV_VERSION BUNDLER_VERSION
+    project_ruby="$(rbenv version-name)"
+    rbenv shell "$project_ruby"
+    bundle check || bundle install
   before_remove: |
     git status --short
 agent:
   max_concurrent_agents: 10
   max_turns: 20
 codex:
-  command: codex --config shell_environment_policy.inherit=all --config 'model="gpt-5.5"' --config model_reasoning_effort=xhigh app-server
+  command: |
+    /bin/sh -c '
+      set -e
+      export PATH="$HOME/.rbenv/bin:$HOME/.rbenv/shims:$PATH"
+      eval "$(rbenv init - --no-rehash sh)"
+      unset RBENV_VERSION BUNDLER_VERSION
+      project_ruby="$(rbenv version-name)"
+      rbenv shell "$project_ruby"
+      exec codex --config shell_environment_policy.inherit=all --config "model=\"gpt-5.5\"" --config model_reasoning_effort=xhigh app-server
+    '
   approval_policy: never
   thread_sandbox: workspace-write
   turn_sandbox_policy:
@@ -89,6 +112,8 @@ The tracker uses native GitHub issue states `open` and `closed`. The workflow st
 ## Repository development and verification rules
 
 - Read `AGENTS.md` and all four RSpec instruction files under `.codex/instructions/` before Ruby or RSpec work.
+- Follow `.codex/instructions/ruby-runtime.md` in every shell before Ruby, Bundler, Rake, or RSpec work: initialise rbenv, select the project's Ruby with `rbenv shell`, and let `bundle` resolve the project's `Gemfile.lock`.
+- Workspace hooks and Codex launch run in separate shells, so each initialises its own runtime; `before_run` also checks or installs dependencies when resuming an existing workspace.
 - Use `master` as the main branch and PR base. Start new feature work on a feature branch from the latest `origin/master`; when Spec Kit creates a numbered feature branch, retain that branch. Never implement features directly on `master`.
 - Maintain the feature specification in `specs/<feature-directory>/spec.md`, following Spec Kit's structure. Keep `plan.md` and `tasks.md` alongside it when present. Resolve specification ambiguities before implementing the affected behaviour.
 - Whenever Ruby code is added or changed, write or update the relevant RSpec examples and verify the public behaviour using real internal collaborators.
