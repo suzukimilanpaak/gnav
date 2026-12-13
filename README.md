@@ -1,13 +1,29 @@
+<img src='assets/gnav_theme.jpeg' width="260" alt='Gnav theme' />
+
 # GNav
 
-`gnav` is an simple command line tool for interactively checking out a git tag or branch.
+`gnav` is a simple command line tool for interactively checking out a git tag or branch.
 
-<img src='assets/gnav_theme.jpeg' width="260" alt='Gnav theme' />
+<img src='assets/demo.gif' width='600' alt='Demonstration' />
 
 
 ## Installation
 
-Simply, install it with gem.
+### Install Ruby
+
+#### Homebrew(Mac)
+```shell
+$ brew install ruby
+```
+
+
+### apt (Debian or Ubuntu)
+```shell
+$ sudo apt-get install ruby-full
+```
+
+
+## Install gnav
 
 ```shell
 $ gem install gnav
@@ -16,7 +32,10 @@ $ gem install gnav
 
 ## Usage
 
-TODO: Write usage instructions here
+```shell
+$ gnav
+```
+
 
 ## Development
 
