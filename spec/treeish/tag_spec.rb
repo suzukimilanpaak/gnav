@@ -2,31 +2,40 @@
 
 require 'spec_helper'
 
-describe Treeish::Tag do
+RSpec.describe Treeish::Tag do
+  include_context 'a Git repository'
+
   describe '#recents' do
-    subject(:treeish) { described_class.new }
+    subject(:tag) { described_class.new }
 
-    before do
-      allow(Open3)
-        .to receive(:popen3)
-        .and_return([
-          nil,
-          StringIO.new("v0.1.0\nv0.1.1\nv0.2.0     "),
-          nil,
-          nil
-        ])
-
-      allow_any_instance_of(described_class)
-        .to receive(:current)
-        .and_return('v0.1.1')
+    it 'returns an empty list for a repository without tags' do
+      expect(tag.recents).to eq([])
     end
 
-    it do
-      expect(treeish.recents).to eq([
-        { name: '  v0.1.0', value: 'v0.1.0' },
-        { name: '* v0.1.1', value: 'v0.1.1' },
-        { name: '  v0.2.0', value: 'v0.2.0' }
-      ])
+    context 'with tags on separate commits' do
+      before do
+        git('tag', 'v1.0.0')
+        commit('Second release', 'Second release contents', '2023-01-02T12:00:00Z')
+        git('tag', 'v2.0.0')
+      end
+
+      it 'lists newer tags first and marks the tag on the current commit' do
+        expect(tag.recents).to eq([
+          { name: '* v2.0.0', value: 'v2.0.0' },
+          { name: '  v1.0.0', value: 'v1.0.0' }
+        ])
+      end
+
+      context 'when the current commit has no tag' do
+        before { commit('Unreleased changes', 'Unreleased contents', '2023-01-03T12:00:00Z') }
+
+        it 'lists the tags without a current tag marker' do
+          expect(tag.recents).to eq([
+            { name: '  v2.0.0', value: 'v2.0.0' },
+            { name: '  v1.0.0', value: 'v1.0.0' }
+          ])
+        end
+      end
     end
   end
 end

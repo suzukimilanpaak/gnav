@@ -2,27 +2,33 @@
 
 require 'spec_helper'
 
-describe Treeish::Branch do
+RSpec.describe Treeish::Branch do
+  include_context 'a Git repository'
+
   describe '#recents' do
-    subject(:treeish) { described_class.new }
+    subject(:branch) { described_class.new }
 
     before do
-      allow(Open3)
-        .to receive(:popen3)
-        .and_return([
-          nil,
-          StringIO.new("* master\n* (HEAD detached at 7250ef74d)\ndev\nrelease"),
-          nil,
-          nil
-        ])
+      git('checkout', '--quiet', '-b', 'topic')
+      commit('Topic commit', 'Topic contents', '2023-01-02T12:00:00Z')
     end
 
-    it do
-      expect(treeish.recents).to eq([
-        { name: '* master', value: 'master' },
-        { name: '  dev', value: 'dev' },
-        { name: '  release', value: 'release' }
+    it 'lists newer branches first and marks the current branch' do
+      expect(branch.recents).to eq([
+        { name: '* topic', value: 'topic' },
+        { name: '  main', value: 'main' }
       ])
+    end
+
+    context 'with a detached HEAD' do
+      before { git('checkout', '--quiet', '--detach', 'main') }
+
+      it 'lists the named branches without a current branch marker' do
+        expect(branch.recents).to eq([
+          { name: '  topic', value: 'topic' },
+          { name: '  main', value: 'main' }
+        ])
+      end
     end
   end
 end
