@@ -8,6 +8,8 @@
 
 **Tracking Issue**: https://github.com/suzukimilanpaak/gnav/issues/26
 
+**Follow-up Issue**: https://github.com/suzukimilanpaak/gnav/issues/30
+
 ## User Scenarios & Testing
 
 ### User Story 1 - Verify compatibility on newer Ruby versions (Priority: P1)
@@ -30,19 +32,19 @@ As a GNav maintainer, I continue to receive CI results for the existing Ruby ver
 
 **Acceptance Scenarios**:
 
-1. **Given** the existing Ruby 3.2, 3.1, 3.0, 2.7 and 2.7.5 entries, **When** the matrix is expanded, **Then** each existing entry still runs the complete RSpec suite and coverage gate.
+1. **Given** a push to the repository, **When** the RSpec workflow runs, **Then** Ruby 3.2, 3.1, 3.0 and 2.7 each run the complete RSpec suite and coverage gate, with a single job for the Ruby 2.7 series.
 2. **Given** the default development shell, **When** a maintainer invokes `bin/dev`, **Then** `.ruby-version` continues to select Ruby 2.7.8.
 
 ## Edge Cases
 
 - Every matrix value is a quoted string, preserving `4.0` and `3.0` when YAML is parsed.
 - A failed dependency installation, failing example, pending or skipped example, unmeasured Ruby file, uncovered line, or uncovered branch must fail its job.
-- Compatibility changes must retain the existing public CLI behaviour and support for the existing matrix entries.
+- Compatibility changes must retain the existing public CLI behaviour and support for all seven matrix entries.
 
 ## Requirements
 
 - **FR-001**: Add Ruby `3.3`, `3.4` and `4.0` to the existing push-triggered RSpec workflow matrix.
-- **FR-002**: Retain all five existing matrix entries and use the same dependency installation and full-suite command for every entry.
+- **FR-002**: Retain Ruby `3.2`, `3.1`, `3.0` and `2.7`, remove the explicit `2.7.5` entry, and use the same dependency installation and full-suite command for every entry.
 - **FR-003**: Keep dependency installation reproducible and make the locked bundle install on each matrix runtime.
 - **FR-003a**: Use Bundler 2.4.22, retaining Ruby 2.7 compatibility and superseding the Bundler 2.1.4 requirement in `specs/002-symphony-ruby-runtime/spec.md`.
 - **FR-003b**: Declare `logger` and `ostruct` as runtime dependencies and `irb` as a development and test dependency so Bundler makes the required libraries available on Ruby 4.0.
@@ -51,7 +53,7 @@ As a GNav maintainer, I continue to receive CI results for the existing Ruby ver
 
 ## Success Criteria
 
-- **SC-001**: GitHub Actions reports successful RSpec jobs for all eight matrix entries.
+- **SC-001**: GitHub Actions reports successful RSpec jobs for all seven matrix entries.
 - **SC-002**: Fresh full-suite coverage reports for Ruby 3.3, 3.4 and 4.0 contain zero uncovered lines, zero uncovered branches and zero unmeasured project Ruby files.
 - **SC-003**: Related specs run in isolation with complete coverage of their implementation targets, and a separate verifier returns `PASS` for the final reviewed content.
 
