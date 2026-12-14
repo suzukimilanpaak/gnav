@@ -1,11 +1,22 @@
-# frozen_string_literal
+# frozen_string_literal: true
 
-require 'simplecov'
-SimpleCov.start
+require_relative 'support/coverage'
 
-require "bundler/setup"
-require "gnav"
-require "treeish"
+require 'bundler/setup'
+# Bundler can load the version before the RSpec helper starts coverage.
+load File.expand_path('../lib/gnav/version.rb', __dir__)
+
+# GNav parses its command-line options on load, so keep RSpec's options separate.
+rspec_arguments = ARGV.dup
+begin
+  ARGV.clear
+  require 'gnav'
+ensure
+  ARGV.replace(rspec_arguments)
+end
+
+require_relative 'support/git_repository'
+require_relative 'support/terminal'
 
 RSpec.configure do |config|
   # Enable flags like --only-failures and --next-failure
@@ -16,6 +27,7 @@ RSpec.configure do |config|
 
   # Expose `describe` globally
   config.expose_dsl_globally = true
+  config.reporter.register_listener(ProjectCoverage, :dump_summary)
 
   config.expect_with :rspec do |c|
     c.syntax = :expect

@@ -1,33 +1,100 @@
 # frozen_string_literal: true
 
-require_relative './spec_helper'
+require 'spec_helper'
 
-describe GitPrompt do
-  describe '#initialize' do
-    subject(:git_prompt) { an_instance_of(described_class) }
+RSpec.describe GitPrompt do
+  include_context 'a Git repository'
+  include_context 'terminal input'
 
-    let(:prompt) do
-      instance_double(TTY::Prompt).tap do |p|
-        allow(p).to receive(:clear!)
-        allow(p).to receive(:decorate).and_return('decorated_message')
-        allow(p).to receive(:error)
-        allow(p).to receive(:on)
-        allow(p).to receive(:ok)
-        allow(p).to receive(:select)
+  describe 'the branch menu' do
+    before do
+      git('checkout', '--quiet', '-b', 'topic')
+      commit('Topic commit', 'Topic contents', '2023-01-02T12:00:00Z')
+    end
+
+    it 'opens in branch mode and marks the checked-out branch' do
+      run_prompt('q') { described_class.new }
+
+      expect(terminal_output.string).to match(/Select Branch > .*\n.*\n.*\* topic/)
+    end
+
+    it 'moves down with j and checks out the selected branch with Enter' do
+      run_prompt("j\n") { described_class.new }
+
+      expect(git('branch', '--show-current')).to eq('main')
+    end
+
+    it 'moves up with k and checks out the selected branch with Enter' do
+      run_prompt("jk\n") { described_class.new }
+
+      expect(git('branch', '--show-current')).to eq('topic')
+    end
+
+    it 'quits successfully with q' do
+      expect(run_prompt('q') { described_class.new }).to eq(0)
+    end
+
+    it 'returns from the prompt on Ctrl+C' do
+      expect(with_terminal("\u0003") { described_class.new }).to be_a(described_class)
+    end
+
+    context 'when closing the selector without a choice' do
+      let!(:original_head) { git('rev-parse', 'HEAD') }
+
+      it 'keeps HEAD unchanged on q' do
+        run_prompt('q') { described_class.new }
+
+        expect(git('rev-parse', 'HEAD')).to eq(original_head)
+      end
+
+      it 'keeps HEAD unchanged on Ctrl+C' do
+        with_terminal("\u0003") { described_class.new }
+
+        expect(git('rev-parse', 'HEAD')).to eq(original_head)
       end
     end
 
-    before do
-      allow(TTY::Prompt).to receive(:new).and_return(prompt)
-      allow_any_instance_of(described_class).to receive(:display_select)
+    context 'when local edits would be overwritten by checkout' do
+      before { File.write('notes.txt', 'Uncommitted changes') }
+
+      it 'reports the Git checkout error' do
+        with_terminal("j\n") { described_class.new }
+
+        expect(terminal_output.string).to include('Your local changes to the following files would be overwritten by checkout')
+      end
+
+      it 'leaves the current branch checked out' do
+        with_terminal("j\n") { described_class.new }
+
+        expect(git('branch', '--show-current')).to eq('topic')
+      end
+    end
+  end
+
+  describe 'switching menus' do
+    context 'when the repository has a tag' do
+      before do
+        git('tag', 'v1.0.0')
+        commit('Later commit', 'Later contents', '2023-01-02T12:00:00Z')
+      end
+
+      it 'shows tags when t is pressed and returns to branches when b is pressed' do
+        run_prompt('tbq') { described_class.new }
+
+        expect(terminal_output.string).to match(/Select Branch > .*Select Tag > .*v1\.0\.0.*Select Branch > /m)
+      end
+
+      it 'checks out a tag when Enter is pressed in the tag menu' do
+        run_prompt("t\n") { described_class.new(git: Git.open(Dir.pwd)) }
+
+        expect(git('rev-parse', 'HEAD')).to eq(git('rev-parse', 'v1.0.0'))
+      end
     end
 
-    after do
-      described_class.new
-    end
+    it 'reports that there are no tags when t is pressed in an untagged repository' do
+      run_prompt('tq') { described_class.new }
 
-    it do
-      expect_any_instance_of(described_class).to receive(:display_select) .with(:branch, anything)
+      expect(terminal_output.string).to include('No tags were found')
     end
   end
 end
