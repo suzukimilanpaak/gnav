@@ -33,7 +33,7 @@ agent:
 codex:
   command: |
     codex --config shell_environment_policy.inherit=all --config "model=\"gpt-5.5\"" --config model_reasoning_effort=xhigh app-server
-  approval_policy: never
+  approval_policy: on-request
   thread_sandbox: workspace-write
   turn_sandbox_policy:
     type: workspaceWrite
