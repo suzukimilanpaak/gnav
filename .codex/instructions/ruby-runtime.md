@@ -22,7 +22,7 @@ The container includes rbenv and ruby-build.
 Before opening a development shell or executing an ordinary host-side command, its entrypoint initialises rbenv, installs the project's `.ruby-version` if necessary, and selects it with `rbenv shell`.
 It installs a missing Bundler version from the `BUNDLED WITH` section of the project's `Gemfile.lock`.
 Keep version numbers in those project files rather than reusable workflow commands.
-GNav currently selects Ruby 2.7.8 and Bundler 2.1.4; keep GNav on Ruby 2.7.x until its compatibility bug is fixed.
+GNav currently selects Ruby 2.7.8 and Bundler 2.4.22; keep GNav on Ruby 2.7.x until its compatibility bug is fixed.
 
 Use rbenv inside Docker to install or select another version:
 

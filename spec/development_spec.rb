@@ -29,6 +29,12 @@ RSpec.describe 'Development entry points' do
     it 'declares GNav and RSpec to Bundler' do
       expect(dsl.dependencies.map(&:name)).to include('gnav', 'rspec')
     end
+
+    it 'makes IRB available for the developer console' do
+      expect(
+        dsl.dependencies.map(&:name)
+      ).to include('irb')
+    end
   end
 
   describe 'gnav.gemspec' do
@@ -38,6 +44,12 @@ RSpec.describe 'Development entry points' do
 
     it 'declares the gnav executable to RubyGems' do
       expect(Gem::Specification.load(gemspec).executables).to eq(['gnav'])
+    end
+
+    it 'declares the standard libraries required by its runtime dependencies' do
+      expect(
+        Gem::Specification.load(gemspec).runtime_dependencies.map(&:name)
+      ).to include('logger', 'ostruct')
     end
   end
 
