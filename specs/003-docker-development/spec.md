@@ -51,6 +51,22 @@ As the maintainer, I can keep Symphony and Codex on the host while their Ruby wo
 2. **Given** an existing workspace, **When** `before_run` runs, **Then** it checks dependencies through Docker and installs missing dependencies through the same service.
 3. **Given** Codex launches, **When** its command and settings are inspected, **Then** it remains a host process with its existing arguments and approval/sandbox settings, without host rbenv initialisation.
 4. **Given** initial Ruby compilation is required, **When** a workspace hook runs, **Then** its timeout allows fifteen minutes for setup.
+5. **Given** a workspace is removed, **When** `before_remove` runs, **Then** it stops that checkout's development service while retaining cached Ruby versions.
+
+### User Story 4 - Reuse one development session (Priority: P1)
+
+As a developer, I can build the toolchain once and use one running container for coding, RSpec, and CLI checks.
+
+**Independent Test**: Record the container and image IDs, run repeated commands and a shell containing direct RSpec and CLI commands, edit a mounted source file, and verify that the same IDs are retained and build output is absent.
+
+**Acceptance Scenarios**:
+
+1. **Given** the toolchain image exists and the development service is running, **When** commands or new shells run through `bin/dev`, **Then** they execute in the same container without an image build.
+2. **Given** an open development shell, **When** the developer runs RSpec and CLI checks directly, **Then** both work without another host-side `bin/dev` invocation.
+3. **Given** source code is edited in the mounted checkout, **When** the same container runs it again, **Then** the change is visible without a rebuild or container recreation.
+4. **Given** the toolchain image is missing or its build inputs change, **When** the environment starts, **Then** it builds the required image once and completes runtime setup before executing an ordinary development command or opening a shell.
+5. **Given** an explicit `bin/dev build`, **When** the build succeeds, **Then** the service is recreated with the rebuilt image and retains its Ruby storage.
+6. **Given** runtime initialisation fails, **When** an ordinary command runs, **Then** it fails with the initialisation output without executing the requested command, while rbenv management remains accessible to repair the project setup.
 
 ## Edge Cases
 
@@ -73,12 +89,16 @@ As the maintainer, I can keep Symphony and Codex on the host while their Ruby wo
 - **FR-008**: Preserve the master clone target, tracker, polling, concurrency, and Codex arguments and policies; keep Symphony and Codex on the host.
 - **FR-009**: Document Docker prerequisites, setup, RSpec, shell/version management, persistent storage, and container-based agent runtime instructions.
 - **FR-010**: Avoid host-specific SDK settings and credentials in the image and retain host-writeable generated files.
+- **FR-011**: Reuse a running development container for commands and interactive shells; do not build an image for ordinary repeated commands.
+- **FR-012**: Build only for a missing or changed toolchain image or an explicit request, and require successful Ruby/Bundler initialisation before executing ordinary development commands or shells.
+- **FR-013**: Expose live source edits to the running container, provide startup logs, and retain Ruby storage when explicitly rebuilding or stopping the service.
 
 ## Success Criteria
 
 - **SC-001**: The real image builds and native dependencies install and load on Linux without a host SDK override.
 - **SC-002**: Two real Ruby versions can be installed and selected with rbenv inside Docker and persist across containers.
 - **SC-003**: Full and related isolated RSpec runs produce fresh, independently inspected results; existing unmet coverage gates prevent an unqualified PASS.
+- **SC-004**: Coding checks, direct RSpec, and CLI validation retain the same container and image IDs across repeated commands without build output.
 
 ## Assumptions
 

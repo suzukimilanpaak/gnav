@@ -5,7 +5,7 @@
 - Use GitHub Issues for task tracking and `WORKFLOW.md` for the orchestration procedure.
 - The main branch is `master`; create a feature branch for new work and open a PR targeting `master`, linking the GitHub issue.
 - Store feature specifications in `specs/<feature-directory>/spec.md`, following Spec Kit conventions; RSpec examples remain under `spec/`.
-- Before running Ruby, Bundler, Rake, or RSpec, follow [the Ruby runtime instructions](.codex/instructions/ruby-runtime.md) and use `bin/dev` to run them inside Docker, where rbenv selects the project version before execution.
+- Before running Ruby, Bundler, Rake, or RSpec, follow [the Ruby runtime instructions](.codex/instructions/ruby-runtime.md) and run them inside the `bin/dev` development shell or through `bin/dev <command>`, reusing the running Docker container where rbenv selects the project version.
 - Keep GNav on Ruby 2.7.x until the compatibility bug is fixed; `.ruby-version` currently selects 2.7.8, and other installed versions can be selected with rbenv inside the container.
 - Whenever Ruby code changes, write or update meaningful RSpec examples for its public behaviour.
 - Before Ruby/RSpec work, read `.codex/instructions/_principle-rspec.instructions.md`, `.codex/instructions/_principle-spec_common.instructions.md`, `.codex/instructions/_refactor-rspec.instructions.md`, and `.codex/instructions/_refactor-rspec_common.instructions.md`.

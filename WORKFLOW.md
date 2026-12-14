@@ -24,6 +24,8 @@ hooks:
     set -e
     ./bin/dev bundle check || ./bin/dev bundle install
   before_remove: |
+    set -e
+    ./bin/dev down
     git status --short
 agent:
   max_concurrent_agents: 10
@@ -95,7 +97,7 @@ The tracker uses native GitHub issue states `open` and `closed`. The workflow st
 ## Repository development and verification rules
 
 - Read `AGENTS.md` and all four RSpec instruction files under `.codex/instructions/` before Ruby or RSpec work.
-- Follow `.codex/instructions/ruby-runtime.md` before Ruby, Bundler, Rake, or RSpec work: run those tools through `./bin/dev` so rbenv selects the project's Ruby inside Docker and Bundler follows its `Gemfile.lock`.
+- Follow `.codex/instructions/ruby-runtime.md` before Ruby, Bundler, Rake, or RSpec work: use the `./bin/dev` development shell or `./bin/dev <command>` to reuse the running container, where rbenv selects the project's Ruby and Bundler follows its `Gemfile.lock`.
 - Symphony and Codex run on the host; workspace hooks and agent Ruby commands use the Docker development service, including checks and installation when resuming an existing workspace.
 - Use `master` as the main branch and PR base. Start new feature work on a feature branch from the latest `origin/master`; when Spec Kit creates a numbered feature branch, retain that branch. Never implement features directly on `master`.
 - Maintain the feature specification in `specs/<feature-directory>/spec.md`, following Spec Kit's structure. Keep `plan.md` and `tasks.md` alongside it when present. Resolve specification ambiguities before implementing the affected behaviour.

@@ -9,27 +9,54 @@ DEV_UID="${DEV_UID:-$(id -u)}"
 DEV_GID="${DEV_GID:-$(id -g)}"
 if [ "$DEV_UID" = 0 ]; then DEV_UID=1000; fi
 if [ "$DEV_GID" = 0 ]; then DEV_GID=1000; fi
-export COMPOSE_PROJECT_NAME DEV_UID DEV_GID
+DEV_IMAGE_REVISION="$(cksum Dockerfile docker/entrypoint .dockerignore | cksum | cut -d ' ' -f 1)"
+export COMPOSE_PROJECT_NAME DEV_UID DEV_GID DEV_IMAGE_REVISION
+
+ensure_image() {
+  if ! docker image inspect "gnav-development:$DEV_UID-$DEV_GID-$DEV_IMAGE_REVISION" >/dev/null 2>&1; then
+    docker compose --project-directory "$project_root" build ruby >&2
+  fi
+}
+
+start_service() {
+  if docker compose --project-directory "$project_root" up --detach --wait --wait-timeout 900 --no-build --pull never "$@" ruby >&2; then
+    return 0
+  else
+    startup_status="$?"
+    docker compose --project-directory "$project_root" logs --no-color ruby >&2 || true
+    return "$startup_status"
+  fi
+}
 
 if [ "${1:-}" = build ]; then
   shift
-  exec docker compose --project-directory "$project_root" build "$@" ruby
+  docker compose --project-directory "$project_root" build "$@" ruby >&2
+  start_service --force-recreate
+  exit
 fi
 
-if [ "${1:-}" = config ] || [ "${1:-}" = down ]; then
+if [ "${1:-}" = config ] || [ "${1:-}" = down ] || [ "${1:-}" = logs ]; then
   operation="$1"
   shift
   exec docker compose --project-directory "$project_root" "$operation" "$@"
+fi
+
+if [ "${1:-}" = up ]; then
+  shift
+  ensure_image
+  start_service "$@"
+  exit
 fi
 
 if [ "$#" -eq 0 ]; then
   set -- bash
 fi
 
-docker compose --project-directory "$project_root" build ruby >&2
+ensure_image
+start_service
 
 if [ -t 0 ] && [ -t 1 ]; then
-  exec docker compose --project-directory "$project_root" run --rm ruby "$@"
+  exec docker compose --project-directory "$project_root" exec ruby development-entrypoint "$@"
 else
-  exec docker compose --project-directory "$project_root" run --rm -T ruby "$@"
+  exec docker compose --project-directory "$project_root" exec -T ruby development-entrypoint "$@"
 fi

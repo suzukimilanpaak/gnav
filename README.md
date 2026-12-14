@@ -43,15 +43,24 @@ Install Docker Engine or Docker Desktop with Docker Compose, then run:
 
 ```sh
 bin/setup
-bin/dev bundle exec rspec
+bin/dev
 ```
 
 Ruby, Bundler, and native gems run in Linux containers, so development does not require a host Ruby installation or a macOS SDK override.
 The first command builds the development image and installs the Ruby version from `.ruby-version` with rbenv.
 Bundler uses the version recorded in `Gemfile.lock`.
-Installed Ruby versions and gems persist in a Compose volume across disposable containers.
+One development container stays running for this checkout; subsequent commands reuse it without rebuilding the image or creating another container.
+Installed Ruby versions and gems also persist in a Compose volume when the container is stopped or recreated.
 
-Use `bin/dev` for an interactive Bash session, or prefix a command with it:
+Run `bin/dev` once to enter the running container, then use ordinary Ruby commands for development:
+
+```sh
+bundle exec rspec
+bundle exec bin/console
+```
+
+Edit code with your host editor; the mounted checkout makes those changes available immediately inside the same container.
+You can also invoke individual commands from the host:
 
 ```sh
 bin/dev ruby --version
@@ -66,10 +75,14 @@ Inside the interactive session, `rbenv shell 2.7.5` changes Ruby for that shell 
 Keep GNav on Ruby 2.7.x until its compatibility bug is fixed.
 
 Symphony and Codex remain on the host and use the same `bin/dev` commands for Ruby work.
-The first Ruby installation may take several minutes; subsequent containers reuse the installed versions.
-Run `bin/dev build` to rebuild the toolchain image after Dockerfile changes.
+The first Ruby installation may take several minutes; later sessions and commands reuse the running container and installed versions.
+Use `bin/dev up` to start the environment without opening a shell.
+Images are built only when the toolchain image is missing, its Dockerfile or entrypoint changes, or you explicitly request `bin/dev build`.
+`bin/dev build` rebuilds the image and recreates the development container; run it when you intend to replace the running environment.
 The Compose project name includes a checksum of the checkout path so different checkouts have separate Ruby storage, even when their directory names match.
 Use `bin/dev config` to inspect this checkout's resolved Compose configuration.
+Use `bin/dev logs` to inspect startup output.
+Ruby and Bundler initialisation errors appear in the output of the command that attempted them.
 `bin/dev down` retains installed versions; `bin/dev down --volumes` deletes this checkout's cached Ruby versions and gems.
 
 To install this gem into the development Ruby, run `bin/dev bundle exec rake install`.
