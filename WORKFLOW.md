@@ -111,6 +111,17 @@ The tracker uses native GitHub issue states `open` and `closed`. The workflow st
 - Open a PR targeting `master`, link it with `Closes #<issue-number>`, and include the validation evidence and independent verdict. Human approval is still required before merging.
 - Use available repository skills for Git operations when present; otherwise use standard Git and GitHub commands. Do not depend on skills that are absent from this repository.
 
+## Agent responsibilities and independent verification
+
+- The coding agent owns both production code and meaningful RSpec examples for its public behaviour; a separate RSpec author is not required by default.
+- Before requesting independent verification, the coding agent must run the relevant specs in isolation, verify their coverage of the relevant implementation, and run the complete suite with the required full-project line and branch coverage checks.
+- A separate `spec_verifier` agent owns the independent verification and final `PASS` or `REWORK` verdict; it must not have authored the implementation or RSpec examples under review.
+- The verifier must independently run the related specs and complete suite, check raw coverage evidence and scope, and compare requirements, acceptance scenarios, expected values, and observed public behaviour with the specification and issue acceptance criteria.
+- Passing tests and 100% coverage alone do not establish specification compliance; the verifier must reject incorrect expectations and missing meaningful scenarios even when every automated check passes.
+- Automated commands and CI establish whether test and coverage checks pass; they do not replace the verifier's independent specification review, and the verifier does not replace the coding agent's own validation.
+- The verifier reports findings without editing the implementation, RSpec examples, specification, or coverage configuration; the coding agent makes corrections, repeats validation, and requests a fresh independent verdict before handoff.
+- Record the coding agent's validation evidence and the independent verifier's identity, reviewed commit and working-tree state, requirement-to-example mapping, commands/results, coverage counts, and verdict separately in the workpad and PR.
+
 ## Status map
 
 - `Backlog` -> out of scope for this workflow; do not modify.
@@ -216,7 +227,7 @@ Use this only when completion is blocked by missing required tools or missing au
     - Update the workpad immediately after each meaningful milestone (for example: reproduction complete, code change landed, validation run, review feedback addressed).
     - Never leave completed work unchecked in the plan.
     - For tickets that started as `Todo` with an attached PR, run the full PR feedback sweep protocol immediately after kickoff and before new feature work.
-5.  Run validation/tests required for the scope.
+5.  As the coding agent, run validation/tests required for the scope before requesting independent verification.
     - Mandatory gate: execute all ticket-provided `Validation`/`Test Plan`/ `Testing` requirements when present; treat unmet items as incomplete work.
     - Prefer a targeted proof that directly demonstrates the behaviour you changed.
     - You may make temporary local proof edits to validate assumptions (for example: tweak a local build input for `make`, or hardcode a UI account / response path) when this increases confidence.
@@ -322,10 +333,11 @@ Use this exact structure for the persistent workpad comment and keep it updated 
 
 ### Validation
 
-- [ ] related specs in isolation: `<command>`
-- [ ] full RSpec suite: zero failures, pending, or skipped examples
-- [ ] all project Ruby files: 100% line coverage and 100% branch coverage
-- [ ] separate verifier: `PASS` for `<commit-sha>`, with specification-to-RSpec mapping
+- [ ] coding agent: related specs in isolation and coverage of the relevant implementation: `<command>`
+- [ ] coding agent: full RSpec suite with zero failures, pending, or skipped examples
+- [ ] coding agent: all project Ruby files with 100% line coverage and 100% branch coverage
+- [ ] separate verifier: independently rerun related specs, the full suite, and coverage checks
+- [ ] separate verifier: `PASS` for `<commit-sha>` and the reviewed working-tree state, with specification-to-RSpec mapping and checks of expectations and missing scenarios
 
 ### Notes
 
