@@ -1,0 +1,35 @@
+#!/bin/sh
+set -e
+
+project_root="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+cd "$project_root"
+
+COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME:-gnav-$(printf '%s' "$project_root" | cksum | cut -d ' ' -f 1)}"
+DEV_UID="${DEV_UID:-$(id -u)}"
+DEV_GID="${DEV_GID:-$(id -g)}"
+if [ "$DEV_UID" = 0 ]; then DEV_UID=1000; fi
+if [ "$DEV_GID" = 0 ]; then DEV_GID=1000; fi
+export COMPOSE_PROJECT_NAME DEV_UID DEV_GID
+
+if [ "${1:-}" = build ]; then
+  shift
+  exec docker compose --project-directory "$project_root" build "$@" ruby
+fi
+
+if [ "${1:-}" = config ] || [ "${1:-}" = down ]; then
+  operation="$1"
+  shift
+  exec docker compose --project-directory "$project_root" "$operation" "$@"
+fi
+
+if [ "$#" -eq 0 ]; then
+  set -- bash
+fi
+
+docker compose --project-directory "$project_root" build ruby >&2
+
+if [ -t 0 ] && [ -t 1 ]; then
+  exec docker compose --project-directory "$project_root" run --rm ruby "$@"
+else
+  exec docker compose --project-directory "$project_root" run --rm -T ruby "$@"
+fi

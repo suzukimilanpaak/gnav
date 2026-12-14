@@ -39,9 +39,41 @@ $ gnav
 
 ## Development
 
-After checking out the repo, run `bin/setup` to install dependencies. Then, run `bundle exec rake spec` to run the tests. You can also run `bin/console` for an interactive prompt that will allow you to experiment.
+Install Docker Engine or Docker Desktop with Docker Compose, then run:
 
-To install this gem onto your local machine, run `bundle exec rake install`. To release a new version, update the version number in `version.rb`, and then run `bundle exec rake release`, which will create a git tag for the version, push git commits and tags, and push the `.gem` file to [rubygems.org](https://rubygems.org).
+```sh
+bin/setup
+bin/dev bundle exec rspec
+```
+
+Ruby, Bundler, and native gems run in Linux containers, so development does not require a host Ruby installation or a macOS SDK override.
+The first command builds the development image and installs the Ruby version from `.ruby-version` with rbenv.
+Bundler uses the version recorded in `Gemfile.lock`.
+Installed Ruby versions and gems persist in a Compose volume across disposable containers.
+
+Use `bin/dev` for an interactive Bash session, or prefix a command with it:
+
+```sh
+bin/dev ruby --version
+bin/dev rbenv versions
+bin/dev rbenv install 2.7.5
+bin/dev rbenv local 2.7.5
+bin/dev bundle exec bin/console
+```
+
+`rbenv local` updates the project's `.ruby-version` in the mounted checkout.
+Inside the interactive session, `rbenv shell 2.7.5` changes Ruby for that shell without changing the project file.
+Keep GNav on Ruby 2.7.x until its compatibility bug is fixed.
+
+Symphony and Codex remain on the host and use the same `bin/dev` commands for Ruby work.
+The first Ruby installation may take several minutes; subsequent containers reuse the installed versions.
+Run `bin/dev build` to rebuild the toolchain image after Dockerfile changes.
+The Compose project name includes a checksum of the checkout path so different checkouts have separate Ruby storage, even when their directory names match.
+Use `bin/dev config` to inspect this checkout's resolved Compose configuration.
+`bin/dev down` retains installed versions; `bin/dev down --volumes` deletes this checkout's cached Ruby versions and gems.
+
+To install this gem into the development Ruby, run `bin/dev bundle exec rake install`.
+To release a new version, configure the maintainer credentials in the development environment, update the version number in `version.rb`, and run `bin/dev bundle exec rake release`, which creates a git tag, pushes commits and tags, and publishes the `.gem` file to [rubygems.org](https://rubygems.org).
 
 
 ## Contributing
