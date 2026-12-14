@@ -23,6 +23,16 @@ module ProjectCoverage
     end
   end
 
+  def self.isolated_targets
+    specs = RSpec.configuration.files_to_run
+    return [] unless specs.one?
+
+    spec = File.expand_path(specs.first, ROOT)
+    return [] unless ARGV.any? { |argument| File.expand_path(argument, ROOT) == spec }
+
+    ENV.fetch('GNAV_COVERAGE_TARGETS', '').split(File::PATH_SEPARATOR)
+  end
+
   def self.dump_summary(summary)
     raw = Coverage.result
     files = ruby_files.to_h do |path|
@@ -34,7 +44,7 @@ module ProjectCoverage
       [path, { lines: lines, branches: branches&.transform_keys(&:inspect) }]
     end
 
-    targets = ENV.fetch('GNAV_COVERAGE_TARGETS', '').split(File::PATH_SEPARATOR)
+    targets = isolated_targets
     selected = targets.empty? ? files : targets.to_h { |path| [path, files.fetch(path)] }
     directory = File.expand_path(ENV.fetch('COVERAGE_DIR', 'coverage'), ROOT)
     FileUtils.mkdir_p(directory)

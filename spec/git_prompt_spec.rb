@@ -38,6 +38,22 @@ RSpec.describe GitPrompt do
       expect(with_terminal("\u0003") { described_class.new }).to be_a(described_class)
     end
 
+    context 'when closing the selector without a choice' do
+      let!(:original_head) { git('rev-parse', 'HEAD') }
+
+      it 'keeps HEAD unchanged on q' do
+        run_prompt('q') { described_class.new }
+
+        expect(git('rev-parse', 'HEAD')).to eq(original_head)
+      end
+
+      it 'keeps HEAD unchanged on Ctrl+C' do
+        with_terminal("\u0003") { described_class.new }
+
+        expect(git('rev-parse', 'HEAD')).to eq(original_head)
+      end
+    end
+
     context 'when local edits would be overwritten by checkout' do
       before { File.write('notes.txt', 'Uncommitted changes') }
 

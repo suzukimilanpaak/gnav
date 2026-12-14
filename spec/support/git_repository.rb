@@ -4,7 +4,7 @@ require 'fileutils'
 require 'open3'
 require 'tmpdir'
 
-RSpec.shared_context 'a Git repository' do
+RSpec.shared_context 'a temporary directory' do
   around do |example|
     parent = File.expand_path('../../tmp', __dir__)
     FileUtils.mkdir_p(parent)
@@ -12,6 +12,10 @@ RSpec.shared_context 'a Git repository' do
       Dir.chdir(directory) { example.run }
     end
   end
+end
+
+RSpec.shared_context 'a Git repository' do
+  include_context 'a temporary directory'
 
   before do
     git('init', '--quiet', '--initial-branch=main')

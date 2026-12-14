@@ -79,7 +79,8 @@ As a GNav maintainer, I can run the same suite on Ruby 2.7.5 and Ruby 3.2 and id
 Run `bundle exec rspec` inside `bin/dev` with `RBENV_VERSION` set to the desired installed version.
 Each run writes its own raw measurements to `coverage/coverage.json` by default, and `COVERAGE_DIR` selects another report directory.
 
-For an isolated run, set `GNAV_COVERAGE_TARGETS` to the corresponding file paths separated by `:` and pass the spec path to RSpec.
+For an isolated run, set `GNAV_COVERAGE_TARGETS` to the corresponding file paths separated by `:` and pass exactly one spec file path to RSpec.
+The full suite always checks the entire project, even if `GNAV_COVERAGE_TARGETS` is set.
 The report retains every project Ruby file and records the targets checked for that run.
 
 | RSpec file | Coverage targets |
