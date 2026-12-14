@@ -1,0 +1,21 @@
+services:
+  ruby:
+    build:
+      context: .
+      args:
+        DEV_UID: ${DEV_UID:-1000}
+        DEV_GID: ${DEV_GID:-1000}
+    image: gnav-development:${DEV_UID:-1000}-${DEV_GID:-1000}-${DEV_IMAGE_REVISION:-unversioned}
+    init: true
+    command: ["sleep", "infinity"]
+    volumes:
+      - .:/workspace
+      - rubies:/home/developer/.rbenv
+    networks:
+      - development
+
+volumes:
+  rubies:
+
+networks:
+  development:

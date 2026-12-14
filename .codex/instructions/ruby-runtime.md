@@ -1,38 +1,59 @@
-# Ruby runtime requirement
+# Ruby development runtime
 
-This project currently works only with Ruby 2.7.x because of an unresolved bug.
-The project's `.ruby-version` selects Ruby 2.7.8 until the bug is fixed.
-Before running Ruby, Bundler, Rake, or RSpec commands in each shell session, select the project's installed Ruby version with `rbenv shell`.
-Use the following initialisation in interactive and non-interactive shells:
+Run Ruby, Bundler, Rake, and RSpec inside the running Linux Docker development service.
+Use `bin/dev` once to enter its shell, then invoke ordinary commands directly; host-side automation can use `bin/dev <command>` to execute commands in that same container.
+Symphony and Codex remain on the host and require access to Docker Engine and Docker Compose.
+No host Ruby, rbenv, macOS SDK override, or machine-specific compiler path is required for this workflow.
 
 ```sh
-export PATH="$HOME/.rbenv/bin:$HOME/.rbenv/shims:$PATH"
-eval "$(rbenv init - --no-rehash sh)"
-unset RBENV_VERSION BUNDLER_VERSION
-project_ruby="$(rbenv version-name)"
-rbenv shell "$project_ruby"
-ruby --version
-bundle --version
+bin/setup
+bin/dev
 ```
 
-Confirm that the selected version is Ruby 2.7.8 and Bundler is 2.1.4 before continuing.
-For Bash or Zsh sessions, replace the final `sh` argument to `rbenv init` with `bash` or `zsh` respectively.
-The `--no-rehash` option avoids rewriting shared shims when concurrent agents initialise their shells.
-
-Keep runtime versions in the target project: `.ruby-version` selects Ruby and the `BUNDLED WITH` section of `Gemfile.lock` specifies Bundler.
-Clearing inherited `RBENV_VERSION` and `BUNDLER_VERSION` prevents a parent shell's project selection from overriding those files.
-Run Bundler from the target project directory so RubyGems can use its lockfile when selecting an installed Bundler.
-GNav currently records Bundler 2.1.4; do not hard-code that version in reusable workflow commands.
+Inside that shell, coding checks and tests share the same environment:
 
 ```sh
-bundle install
+ruby --version
+bundle --version
 bundle exec rspec
 ```
 
-rbenv and the Ruby and Bundler versions specified by each target project must already be installed on its worker host.
-An installed Bundler in another Ruby environment does not make it available to the selected Ruby.
+The container includes rbenv and ruby-build.
+Before opening a development shell or executing an ordinary host-side command, its entrypoint initialises rbenv, installs the project's `.ruby-version` if necessary, and selects it with `rbenv shell`.
+It installs a missing Bundler version from the `BUNDLED WITH` section of the project's `Gemfile.lock`.
+Keep version numbers in those project files rather than reusable workflow commands.
+GNav currently selects Ruby 2.7.8 and Bundler 2.1.4; keep GNav on Ruby 2.7.x until its compatibility bug is fixed.
 
-Symphony runs workspace hooks and the Codex app-server in separate processes.
-`WORKFLOW.md` initialises the runtime independently in `after_create`, `before_run`, and `codex.command`; an `export` in one hook does not configure later processes.
-The `after_create` hook clones and installs a new workspace, while `before_run` checks dependencies and installs any missing gems before each agent attempt, including attempts in existing workspaces.
-The Codex launch environment exports the selected `RBENV_VERSION` and the shim path for child commands, but each new shell must still follow the initialisation above because shell startup files may change `PATH`.
+Use rbenv inside Docker to install or select another version:
+
+```sh
+bin/dev rbenv versions
+bin/dev rbenv install 2.7.5
+bin/dev rbenv local 2.7.5
+```
+
+`rbenv local` updates `.ruby-version` in the mounted checkout, so use it only when changing that project's intended version.
+Commands beginning with `rbenv` bypass automatic project setup so a missing version can be installed even when `.ruby-version` already references it.
+
+Run `bin/dev` to open an interactive Bash session with rbenv shell integration:
+
+```sh
+rbenv shell 2.7.5
+ruby --version
+```
+
+The development service stays running after commands and shells exit, and subsequent commands reuse its container and image.
+`bin/dev up` starts the container without opening a shell; Ruby and Bundler initialisation completes before an ordinary development command or shell runs.
+The idle service itself does not initialise the project, keeping rbenv management available even when the project version needs correction or installation.
+Builds occur only for a missing or changed toolchain image or an explicit `bin/dev build`; the explicit build command recreates the running container.
+The selected Ruby and its gems also live in a persistent Compose volume owned by the development user.
+The Compose project name includes a checksum of the checkout path, keeping separate checkouts' Ruby storage isolated even when their directory names match; no macOS-native gems are reused in Linux.
+Use `bin/dev config` to inspect the resolved project and `bin/dev down` to stop it without deleting installed versions.
+Use `bin/dev logs` to inspect service startup output; Ruby and Bundler initialisation errors appear in the output of the development command that attempted them.
+`bin/dev down --volumes` deletes this checkout's cached Ruby versions and gems.
+Containers run as a non-root user with the host user's numeric identity so generated files remain writable on the host.
+The image build context includes only the Dockerfile and entrypoint; host credentials, source files, and build outputs are not baked into the image.
+
+`after_create` and `before_run` in `WORKFLOW.md` use `bin/dev` to install or check dependencies in new and existing workspaces respectively.
+The hook timeout allows up to fifteen minutes for initial Ruby compilation and dependency installation.
+Codex launch does not initialise host rbenv; agent Ruby commands must run inside the development shell or through `bin/dev <command>`.

@@ -1,0 +1,27 @@
+#!/bin/bash
+set -e
+
+if [ "${1:-}" = sleep ] && [ "${2:-}" = infinity ]; then
+  exec "$@"
+fi
+
+eval "$(rbenv init - --no-rehash bash)"
+unset RBENV_VERSION BUNDLER_VERSION
+
+if [ "${1:-}" = rbenv ]; then
+  exec "$@"
+fi
+
+project_ruby="$(rbenv local)"
+rbenv install -s "$project_ruby" >&2
+rbenv shell "$project_ruby"
+
+if [ -f Gemfile.lock ]; then
+  project_bundler="$(sed -n '/^BUNDLED WITH$/{n;s/^[[:space:]]*//;p;}' Gemfile.lock)"
+  if [ -n "$project_bundler" ] && ! gem list --installed --exact bundler --version "$project_bundler" >/dev/null; then
+    gem install bundler --version "$project_bundler" --no-document >&2
+    rbenv rehash
+  fi
+fi
+
+exec "$@"
