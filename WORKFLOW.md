@@ -32,7 +32,7 @@ agent:
   max_turns: 20
 codex:
   command: |
-    codex --config shell_environment_policy.inherit=all app-server
+    codex --config shell_environment_policy.inherit=all --config approvals_reviewer=auto_review app-server
   approval_policy: on-request
   thread_sandbox: workspace-write
   turn_sandbox_policy:
