@@ -1,5 +1,8 @@
 #!/usr/bin/env -S RUBYOPT=-W0 ruby
 
+require_relative '../../lib/gnav/launcher'
+GNav::Launcher.setup(__FILE__)
+
 require_relative '../../lib/gnav'
 
 GNav.run

@@ -61,6 +61,9 @@ bundle exec rspec
 bundle exec bin/console
 ```
 
+After `bundle install` for the selected Ruby, you can run `bin/release/gnav` directly from the checkout or invoke it by absolute path from another Git repository.
+The source launcher uses the checkout's Gemfile by default, including when Bundler installs dependencies in a separate directory.
+
 Edit code with your host editor; the mounted checkout makes those changes available immediately inside the same container.
 Install or select another Ruby inside that same shell:
 
