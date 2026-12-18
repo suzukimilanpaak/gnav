@@ -33,6 +33,7 @@ Gem::Specification.new do |spec|
   # These libraries are bundled gems on Ruby 4.0 and are required by git and cli.
   spec.add_dependency 'logger'
   spec.add_dependency 'ostruct'
+  spec.add_dependency 'tty-font', '~> 0.5.0'
   # see monkey_patches/tty/prompt.rb for more details
   spec.add_dependency 'tty-prompt', '>= 0.22.0', '< 0.24'
   spec.add_development_dependency 'rspec'

@@ -42,6 +42,21 @@ RSpec.describe 'bin/release/gnav' do
           exit_status: 0
         )
       end
+
+      context 'with a tag' do
+        let(:greeting) { TTY::Font.new(:straight).write('Hello World!!') }
+
+        before { git('tag', 'v1.0.0') }
+
+        it 'renders the greeting and still accepts the tag and branch shortcuts' do
+          output, status = Open3.capture2e(environment, RbConfig.ruby, '-W0', executable, stdin_data: 'wtbq')
+
+          expect(output: output.force_encoding(Encoding::UTF_8), exit_status: status.exitstatus).to match(
+            output: /#{Regexp.escape(greeting)}\nSelect Branch > .*Select Tag > .*v1\.0\.0.*Select Branch > /m,
+            exit_status: 0
+          )
+        end
+      end
     end
 
     context 'outside a Git repository' do
