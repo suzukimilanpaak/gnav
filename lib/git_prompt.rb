@@ -9,7 +9,7 @@ require_relative './monkey_patches/tty/prompt'
 
 class GitPrompt
   SELECT_OPTIONS_PER_PAGE = 10
-  GREETING = TTY::Font.new(:doom).write('Hello World!!').chomp.freeze
+  GREETINGS = { 'w' => 'Hello World!!', 'h' => 'Hello' }.freeze
 
   attr_reader :git, :branch, :tag, :prompt, :logger
 
@@ -54,22 +54,28 @@ class GitPrompt
         display_select(:tag, tag.recents)
       end
 
-      if event.value == 'w' && !@menu_message.start_with?(@greeting)
-        @menu_message.prepend(@greeting)
+      if (greeting = @greetings[event.value])
+        @menu_message[0, @greeting.length] = greeting
+        @greeting = greeting
       end
     end
   end
 
   def create_prompt
     @prompt = TTY::Prompt.new(quiet: false)
-    banner = prompt.tty? ? prompt.decorate(GREETING, :bright_yellow, :on_blue) : GREETING
-    @greeting = "#{banner}\n"
+    font = TTY::Font.new(:doom)
+    @greetings = GREETINGS.transform_values do |text|
+      banner = font.write(text).chomp
+      banner = prompt.decorate(banner, :bright_yellow, :on_blue) if prompt.tty?
+      "#{banner}\n"
+    end
   end
 
   def display_select(treeish_type, treeishes)
+    @greeting = ''
     @menu_message = prompt.decorate("Select #{treeish_type.to_s.capitalize} > ", :green)
     @menu_message += <<~MSG.chomp
-      [b] branch view [t] tag view [w] greeting
+      [b] branch view [t] tag view [w] greeting [h] hello
       j: down, k: up, q: quit, Enter: choose #{treeish_type}
     MSG
 
