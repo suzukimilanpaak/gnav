@@ -45,6 +45,7 @@ RSpec.describe 'bin/release/gnav' do
 
       context 'with a tag' do
         let(:greeting) { TTY::Font.new(:doom).write('Hello World!!').chomp }
+        let(:hello) { TTY::Font.new(:doom).write('Hello').chomp }
 
         before { git('tag', 'v1.0.0') }
 
@@ -53,6 +54,15 @@ RSpec.describe 'bin/release/gnav' do
 
           expect(output: output.force_encoding(Encoding::UTF_8), exit_status: status.exitstatus).to match(
             output: /#{Regexp.escape(greeting)}\nSelect Branch > .*Select Tag > .*v1\.0\.0.*Select Branch > /m,
+            exit_status: 0
+          )
+        end
+
+        it 'shows Hello from the h key and continues to accept the menu and quit keys' do
+          output, status = Open3.capture2e(environment, RbConfig.ruby, '-W0', executable, stdin_data: 'hthwbq')
+
+          expect(output: output.force_encoding(Encoding::UTF_8), exit_status: status.exitstatus).to match(
+            output: /#{Regexp.escape(hello)}\nSelect Branch > .*#{Regexp.escape(hello)}\nSelect Tag > .*#{Regexp.escape(greeting)}\nSelect Tag > .*v1\.0\.0.*Select Branch > /m,
             exit_status: 0
           )
         end

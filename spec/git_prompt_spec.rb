@@ -84,7 +84,7 @@ RSpec.describe GitPrompt do
     it 'advertises the greeting alongside the branch and tag shortcuts' do
       run_prompt('q') { described_class.new }
 
-      expect(terminal_output.string).to include('[b] branch view [t] tag view [w] greeting')
+      expect(terminal_output.string).to include('[b] branch view [t] tag view [w] greeting [h] hello')
     end
 
     it 'keeps the greeting hidden until w is pressed' do
@@ -108,11 +108,12 @@ RSpec.describe GitPrompt do
 
     context 'in a colour-capable terminal' do
       let(:terminal_environment) { { 'TERM' => 'xterm', 'NO_COLOR' => nil } }
+      let(:keys) { 'wq' }
       let(:display) do
         original_colour_output = TTY::Color.output
         PTY.open do |reader, writer|
           TTY::Color.output = writer
-          run_prompt('wq') do
+          run_prompt(keys) do
             $stdout = writer
             described_class.new
           end
@@ -142,6 +143,23 @@ RSpec.describe GitPrompt do
           expect(display).to include("#{greeting}\nSelect Branch >")
         end
       end
+
+      context 'when h is pressed in the tag selector' do
+        let(:keys) { 'thq' }
+        let(:greeting) { TTY::Font.new(:doom).write('Hello').chomp }
+
+        it 'shows yellow Doom lettering on blue and restores the tag selector styling' do
+          expect(display).to include("\e[93;44m#{greeting}\e[0m\n\e[32mSelect Tag >")
+        end
+
+        context 'when NO_COLOR is set' do
+          let(:terminal_environment) { super().merge('NO_COLOR' => '1') }
+
+          it 'keeps the Doom lettering and omits the banner colour' do
+            expect(display).to include("#{greeting}\nSelect Tag >")
+          end
+        end
+      end
     end
 
     it 'keeps the highlighted branch selected after displaying the greeting' do
@@ -162,6 +180,48 @@ RSpec.describe GitPrompt do
       expect(terminal_output.string.scan(/#{Regexp.escape(greeting)}\n(?:Select Tag >)?/)).to eq(
         ["#{greeting}\nSelect Tag >", "#{greeting}\nSelect Tag >"]
       )
+    end
+  end
+
+  describe 'the Hello hotkey' do
+    let(:hello) { TTY::Font.new(:doom).write('Hello').chomp }
+    let(:hello_world) { TTY::Font.new(:doom).write('Hello World!!').chomp }
+
+    before do
+      git('tag', 'v1.0.0')
+      git('checkout', '--quiet', '-b', 'topic')
+      commit('Topic commit', 'Topic contents', '2023-01-02T12:00:00Z')
+    end
+
+    it 'keeps Hello hidden when the selectors open' do
+      run_prompt('tq') { described_class.new }
+
+      expect(terminal_output.string).not_to include(hello)
+    end
+
+    it 'shows the h hint in the tag selector' do
+      run_prompt('tq') { described_class.new }
+
+      expect(terminal_output.string).to match(/Select Tag > .*\[w\] greeting \[h\] hello/)
+    end
+
+    it 'renders Hello in Doom lettering above the branch selector with redirected output' do
+      run_prompt('hq') { described_class.new }
+
+      expect(terminal_output.string).to include("#{hello}\nSelect Branch >")
+    end
+
+    it 'checks out the highlighted branch after h displays Hello' do
+      run_prompt("jh\n") { described_class.new }
+
+      expect(git('branch', '--show-current')).to eq('main')
+    end
+
+    it 'shows one banner per tag redraw when h repeats and alternates with w' do
+      run_prompt('thhwhbq') { described_class.new }
+      banners = terminal_output.string.scan(/(?:#{Regexp.escape(hello)}|#{Regexp.escape(hello_world)})\n(?:Select Tag >)?/)
+
+      expect(banners).to eq([hello, hello, hello_world, hello].map { |banner| "#{banner}\nSelect Tag >" })
     end
   end
 
