@@ -71,6 +71,54 @@ RSpec.describe GitPrompt do
     end
   end
 
+  describe 'the greeting hotkey' do
+    let(:greeting) { TTY::Font.new(:straight).write('Hello World!!') }
+
+    before do
+      git('tag', 'v1.0.0')
+      git('checkout', '--quiet', '-b', 'topic')
+      commit('Topic commit', 'Topic contents', '2023-01-02T12:00:00Z')
+    end
+
+    it 'advertises the greeting alongside the branch and tag shortcuts' do
+      run_prompt('q') { described_class.new }
+
+      expect(terminal_output.string).to include('[b] branch view [t] tag view [w] greeting')
+    end
+
+    it 'keeps the greeting hidden until w is pressed' do
+      run_prompt('q') { described_class.new }
+
+      expect(terminal_output.string).not_to include(greeting)
+    end
+
+    it 'renders the styled greeting above the branch selector' do
+      run_prompt('wq') { described_class.new }
+
+      expect(terminal_output.string).to include("#{greeting}\nSelect Branch >")
+    end
+
+    it 'keeps the highlighted branch selected after displaying the greeting' do
+      run_prompt("jw\n") { described_class.new }
+
+      expect(git('branch', '--show-current')).to eq('main')
+    end
+
+    it 'opens the tag and branch selectors after displaying the greeting' do
+      run_prompt('wtbq') { described_class.new }
+
+      expect(terminal_output.string).to match(/#{Regexp.escape(greeting)}\nSelect Branch > .*Select Tag > .*v1\.0\.0.*Select Branch > /m)
+    end
+
+    it 'renders one banner per redraw when w is pressed twice in the tag selector' do
+      run_prompt('twwq') { described_class.new }
+
+      expect(terminal_output.string.scan(/#{Regexp.escape(greeting)}\n(?:Select Tag >)?/)).to eq(
+        ["#{greeting}\nSelect Tag >", "#{greeting}\nSelect Tag >"]
+      )
+    end
+  end
+
   describe 'switching menus' do
     context 'when the repository has a tag' do
       before do

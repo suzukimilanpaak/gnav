@@ -10,4 +10,10 @@ RSpec.describe TTY::Prompt do
 
     expect(terminal_output.string).to eq(TTY::Cursor.clear_lines(12, :up))
   end
+
+  it 'also clears the greeting rows when they are part of the menu message' do
+    with_terminal('') { described_class.new.clear!(6) }
+
+    expect(terminal_output.string).to eq(TTY::Cursor.clear_lines(16, :up))
+  end
 end

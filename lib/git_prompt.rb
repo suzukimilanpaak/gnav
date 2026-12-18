@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'git'
+require 'tty-font'
 require 'tty-prompt'
 require 'logger'
 require_relative './treeish'
@@ -8,6 +9,7 @@ require_relative './monkey_patches/tty/prompt'
 
 class GitPrompt
   SELECT_OPTIONS_PER_PAGE = 10
+  GREETING = "#{TTY::Font.new(:straight).write('Hello World!!')}\n".freeze
 
   attr_reader :git, :branch, :tag, :prompt, :logger
 
@@ -43,13 +45,17 @@ class GitPrompt
       # Select a mode
 
       if event.value == 'b'
-        prompt.clear!
+        prompt.clear!(@menu_message.lines.count)
         display_select(:branch, branch.recents)
       end
 
       if event.value == 't'
-        prompt.clear!
+        prompt.clear!(@menu_message.lines.count)
         display_select(:tag, tag.recents)
+      end
+
+      if event.value == 'w' && !@menu_message.start_with?(GREETING)
+        @menu_message.prepend(GREETING)
       end
     end
   end
@@ -59,14 +65,14 @@ class GitPrompt
   end
 
   def display_select(treeish_type, treeishes)
-    message = prompt.decorate("Select #{treeish_type.to_s.capitalize} > ", :green)
-    message += <<~MSG.chomp
-      [b] branch view [t] tag view
+    @menu_message = prompt.decorate("Select #{treeish_type.to_s.capitalize} > ", :green)
+    @menu_message += <<~MSG.chomp
+      [b] branch view [t] tag view [w] greeting
       j: down, k: up, q: quit, Enter: choose #{treeish_type}
     MSG
 
     if treeishes.size > 0
-      prompt.select(message, filter: false, per_page: SELECT_OPTIONS_PER_PAGE) do |menu|
+      prompt.select(@menu_message, filter: false, per_page: SELECT_OPTIONS_PER_PAGE) do |menu|
         treeishes.each do |treeish|
           menu.choice(treeish[:name], -> { checkout(treeish[:value]) })
         end
