@@ -9,7 +9,7 @@ require_relative './monkey_patches/tty/prompt'
 
 class GitPrompt
   SELECT_OPTIONS_PER_PAGE = 10
-  GREETING = "#{TTY::Font.new(:straight).write('Hello World!!')}\n".freeze
+  GREETING = TTY::Font.new(:doom).write('Hello World!!').chomp.freeze
 
   attr_reader :git, :branch, :tag, :prompt, :logger
 
@@ -54,14 +54,16 @@ class GitPrompt
         display_select(:tag, tag.recents)
       end
 
-      if event.value == 'w' && !@menu_message.start_with?(GREETING)
-        @menu_message.prepend(GREETING)
+      if event.value == 'w' && !@menu_message.start_with?(@greeting)
+        @menu_message.prepend(@greeting)
       end
     end
   end
 
   def create_prompt
     @prompt = TTY::Prompt.new(quiet: false)
+    banner = prompt.tty? ? prompt.decorate(GREETING, :bright_yellow, :on_blue) : GREETING
+    @greeting = "#{banner}\n"
   end
 
   def display_select(treeish_type, treeishes)

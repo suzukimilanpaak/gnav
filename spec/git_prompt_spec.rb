@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'spec_helper'
+require 'pty'
 
 RSpec.describe GitPrompt do
   include_context 'a Git repository'
@@ -72,7 +73,7 @@ RSpec.describe GitPrompt do
   end
 
   describe 'the greeting hotkey' do
-    let(:greeting) { TTY::Font.new(:straight).write('Hello World!!') }
+    let(:greeting) { TTY::Font.new(:doom).write('Hello World!!').chomp }
 
     before do
       git('tag', 'v1.0.0')
@@ -92,10 +93,55 @@ RSpec.describe GitPrompt do
       expect(terminal_output.string).not_to include(greeting)
     end
 
-    it 'renders the styled greeting above the branch selector' do
+    it 'renders the larger Doom greeting above the branch selector when output is redirected' do
       run_prompt('wq') { described_class.new }
 
       expect(terminal_output.string).to include("#{greeting}\nSelect Branch >")
+    end
+
+    it 'fills eight rows of 64 columns above the branch selector' do
+      run_prompt('wq') { described_class.new }
+      banner = terminal_output.string[/\e\[1G([^\e]+)\nSelect Branch >/, 1]
+
+      expect(banner.lines.map { |row| row.chomp.length }).to eq([64] * 8)
+    end
+
+    context 'in a colour-capable terminal' do
+      let(:terminal_environment) { { 'TERM' => 'xterm', 'NO_COLOR' => nil } }
+      let(:display) do
+        original_colour_output = TTY::Color.output
+        PTY.open do |reader, writer|
+          TTY::Color.output = writer
+          run_prompt('wq') do
+            $stdout = writer
+            described_class.new
+          end
+          writer.flush
+          reader.read_nonblock(16_384).force_encoding(Encoding::UTF_8).gsub("\r\n", "\n")
+        end
+      ensure
+        TTY::Color.output = original_colour_output
+      end
+
+      around do |example|
+        original_environment = terminal_environment.keys.to_h { |key| [key, ENV[key]] }
+        ENV.update(terminal_environment)
+        example.run
+      ensure
+        ENV.update(original_environment)
+      end
+
+      it 'shows yellow lettering on a blue background and resets the style before the selector' do
+        expect(display).to include("\e[93;44m#{greeting}\e[0m\n\e[32mSelect Branch >")
+      end
+
+      context 'when NO_COLOR is set' do
+        let(:terminal_environment) { super().merge('NO_COLOR' => '1') }
+
+        it 'shows the same larger lettering without colour' do
+          expect(display).to include("#{greeting}\nSelect Branch >")
+        end
+      end
     end
 
     it 'keeps the highlighted branch selected after displaying the greeting' do

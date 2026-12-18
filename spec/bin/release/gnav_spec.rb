@@ -44,7 +44,7 @@ RSpec.describe 'bin/release/gnav' do
       end
 
       context 'with a tag' do
-        let(:greeting) { TTY::Font.new(:straight).write('Hello World!!') }
+        let(:greeting) { TTY::Font.new(:doom).write('Hello World!!').chomp }
 
         before { git('tag', 'v1.0.0') }
 
